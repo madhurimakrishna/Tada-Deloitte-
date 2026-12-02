@@ -1,30 +1,52 @@
-try {
+package com.expense.controller;
+
+import java.io.IOException;
+import javax.servlet.RequestDispatcher;
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+import org.mindrot.jbcrypt.BCrypt;
+import com.services.UserServiceInt;
+import com.services.impl.UserService;
+
+/**
+ * Servlet implementation class RegisterServlet
+ */
+@WebServlet("/register")
+public class RegisterServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+    private UserServiceInt userService = new UserService();
+
+    /**
+     * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
+     */
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        // TODO GET FORM DATA
+        String fname=request.getParameter("fullname");
+        String password=request.getParameter("password");
+        fname=trimData(fname);
+        password=trimData(password);
+        if(password.length()<8 || fname.length()<1) {
+            request.setAttribute("error", "enter a valid password and username");
+            RequestDispatcher dispatcher=request.get
+RequestDispatcher("register.jsp");
+            dispatcher.forward(request, response);
+            return;
+        }
+
+        try {
             // Already unna user aa check cheyadam
-            User existingUser = userDao.findByUname(uname);
-            if (existingUser != null) {
+            if (userService.searchUserByUname(fname) != null) {
                 request.setAttribute("error", "An account with this username already exists.");
-                request.getRequestDispatcher("/register.jsp").forward(request, response);
+                request.getRequestDispatcher("register.jsp").forward(request, response);
                 return;
             }
 
-            // BCrypt tho hash cheyadam
+            // Password ni BCrypt tho hash cheyadam
             String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
 
-            boolean saved = userDao.saveUser(uname, fullname, hashedPassword);
-
-            if (saved) {
-                response.sendRedirect(request.getContextPath() + "/login.jsp?registered=1");
-            } else {
-                request.setAttribute("error", "Registration failed. Try again.");
-                request.getRequestDispatcher("/register.jsp").forward(request, response);
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new ServletException("Registration failed.", e);
-        }
-    }
-
-    private String trimData(String data) {
-        return data == null ? "" : data.trim();
-    }
+            // User ni save cheyadam
+            boolean saved
